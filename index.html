@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Lenguaje Algebraico</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0D1B2A;
+    --teal: #0E9AA7;
+    --teal-light: #CAF0F8;
+    --teal-dark: #085041;
+    --gold: #F4A261;
+    --gold-light: #FEF3E2;
+    --red: #E24B4A;
+    --red-light: #FCEBEB;
+    --green: #1D9E75;
+    --green-light: #E1F5EE;
+    --surface: #F7F9FC;
+    --white: #FFFFFF;
+    --text: #0D1B2A;
+    --text-muted: #5A7294;
+    --border: #E2EBF4;
+    --card-shadow: 0 2px 16px rgba(13,27,42,0.08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem 4rem;
+  }
+
+  /* Decorative background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(14,154,167,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -150px; left: -150px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(244,162,97,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 680px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    gap: 1rem;
+  }
+  .header-left { flex: 1; }
+  .subject-tag {
+    display: inline-block;
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--teal-dark);
+    background: var(--green-light);
+    border: 1px solid rgba(29,158,117,0.2);
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 0.6rem;
+  }
+  .header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(24px, 5vw, 36px);
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .header h1 span { color: var(--teal); }
+  .header-meta {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 0.4rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .header-meta::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--teal);
+    border-radius: 50%;
+  }
+
+  .score-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 18px;
+    min-width: 80px;
+    box-shadow: var(--card-shadow);
+    flex-shrink: 0;
+  }
+  .score-badge .num {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--teal);
+    line-height: 1;
+  }
+  .score-badge .lbl {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ── PROGRESS ── */
+  .progress-wrap { margin-bottom: 1.5rem; }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-family: 'DM Mono', monospace;
+  }
+  .progress-track {
+    height: 5px;
+    background: var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--teal), var(--green));
+    border-radius: 10px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* ── QUESTION CARD ── */
+  .q-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: var(--card-shadow);
+    margin-bottom: 1rem;
+    animation: slideUp 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-number {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+    letter-spacing: 0.06em;
+  }
+  .q-text {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--navy);
+    line-height: 1.5;
+    margin-bottom: 0.5rem;
+  }
+  .q-expr {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--navy);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.7rem 1.1rem;
+    margin: 1rem 0 1.5rem;
+    display: inline-block;
+    letter-spacing: 0.02em;
+  }
+
+  /* ── OPTIONS ── */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    color: var(--text);
+    text-align: left;
+    width: 100%;
+  }
+  .opt:hover:not(:disabled) {
+    border-color: var(--teal);
+    background: rgba(14,154,167,0.04);
+    transform: translateX(3px);
+  }
+  .opt:active:not(:disabled) { transform: translateX(3px) scale(0.99); }
+  .opt:disabled { cursor: default; }
+
+  .opt-label {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+
+  .opt.correct {
+    border-color: var(--green);
+    background: var(--green-light);
+  }
+  .opt.correct .opt-label {
+    background: var(--green);
+    color: white;
+    border-color: var(--green);
+  }
+  .opt.wrong {
+    border-color: var(--red);
+    background: var(--red-light);
+  }
+  .opt.wrong .opt-label {
+    background: var(--red);
+    color: white;
+    border-color: var(--red);
+  }
+  .opt.reveal {
+    border-color: var(--green);
+    background: rgba(29,158,117,0.05);
+    opacity: 0.75;
+  }
+  .opt.reveal .opt-label {
+    background: var(--green);
+    color: white;
+    border-color: var(--green);
+  }
+
+  /* ── FEEDBACK ── */
+  .feedback {
+    margin-top: 1rem;
+    padding: 1rem 1.1rem;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.65;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .feedback.ok { background: var(--green-light); color: var(--teal-dark); border: 1px solid rgba(29,158,117,0.2); }
+  .feedback.ko { background: var(--red-light); color: #6B1D1D; border: 1px solid rgba(226,75,74,0.2); }
+  .feedback-icon {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+    font-weight: 700;
+    margin-top: 1px;
+  }
+  .feedback.ok .feedback-icon { background: var(--green); color: white; }
+  .feedback.ko .feedback-icon { background: var(--red); color: white; }
+
+  /* ── NAV BUTTON ── */
+  .nav-wrap { margin-top: 1.25rem; display: flex; justify-content: flex-end; }
+  .next-btn {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--white);
+    background: var(--navy);
+    border: none;
+    border-radius: 12px;
+    padding: 0.75rem 1.5rem;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.01em;
+  }
+  .next-btn:hover { background: var(--teal); }
+  .next-btn:active { transform: scale(0.98); }
+  .next-btn svg { transition: transform 0.2s; }
+  .next-btn:hover svg { transform: translateX(3px); }
+
+  /* ── RESULT ── */
+  .result-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 2.5rem 2rem;
+    box-shadow: var(--card-shadow);
+    text-align: center;
+    animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .result-icon {
+    font-size: 52px;
+    margin-bottom: 1rem;
+    display: block;
+    line-height: 1;
+  }
+  .result-pct {
+    font-family: 'Syne', sans-serif;
+    font-size: 72px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-bottom: 0.25rem;
+  }
+  .result-msg {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--navy);
+    margin-bottom: 0.25rem;
+  }
+  .result-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 2rem;
+  }
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 2rem;
+  }
+  .r-stat {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 1rem 0.5rem;
+  }
+  .r-stat .num {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .r-stat .lbl {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .result-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .btn-restart {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--navy);
+    background: transparent;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 0.75rem 1.5rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .btn-restart:hover { border-color: var(--teal); background: rgba(14,154,167,0.05); }
+
+  .review-list { margin-top: 2rem; text-align: left; }
+  .review-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+  }
+  .review-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .review-item:last-child { border-bottom: none; }
+  .review-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .review-dot.ok { background: var(--green); }
+  .review-dot.ko { background: var(--red); }
+  .review-item-text { color: var(--text); flex: 1; }
+  .review-item-expr { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-muted); }
+
+  /* ── TOPIC CHIPS ── */
+  .topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 0.5rem;
+  }
+  .topic-chip {
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  @media (max-width: 480px) {
+    .q-card { padding: 1.25rem; }
+    .result-card { padding: 1.75rem 1.25rem; }
+    .result-pct { font-size: 56px; }
+    .header h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="subject-tag">Matemáticas · 2° Año · Semana 1</div>
+      <h1>Lenguaje <span>Algebraico</span></h1>
+      <div class="header-meta">8 preguntas · Prof. Wilson Ramírez</div>
+      <div class="topics">
+        <span class="topic-chip">Expresiones algebraicas</span>
+        <span class="topic-chip">Términos semejantes</span>
+        <span class="topic-chip">Propiedades</span>
+      </div>
+    </div>
+    <div class="score-badge">
+      <div class="num" id="score-display">0</div>
+      <div class="lbl">Puntos</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap" id="progress-section">
+    <div class="progress-info">
+      <span id="progress-label">Pregunta 1 de 8</span>
+      <span id="progress-pct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <div id="quiz-area"></div>
+
+</div>
+
+<script>
+const questions = [
+  {
+    text: "¿Cuál es el coeficiente del siguiente término?",
+    expr: "−7x³",
+    options: ["7", "−7", "3", "x"],
+    answer: 1,
+    ok: "Correcto. El coeficiente es la parte numérica del término, incluyendo su signo. Aquí es −7.",
+    ko: "El coeficiente es la parte numérica del término, incluyendo su signo. En −7x³ el coeficiente es −7."
+  },
+  {
+    text: "¿Cuál es el grado absoluto de este término?",
+    expr: "4a²b³",
+    options: ["2", "3", "5", "4"],
+    answer: 2,
+    ok: "Excelente. El grado absoluto es la suma de los exponentes de todas las variables: 2 + 3 = 5.",
+    ko: "El grado absoluto se obtiene sumando los exponentes de todas las variables: 2 + 3 = 5."
+  },
+  {
+    text: 'Escribe como expresión algebraica: "el triple de un número disminuido en ocho".',
+    expr: "",
+    options: ["3 + n − 8", "3n − 8", "3(n − 8)", "8 − 3n"],
+    answer: 1,
+    ok: '"Triple" = multiplicar por 3. "Disminuido en" = restar. La expresión correcta es 3n − 8.',
+    ko: '"Triple" significa ×3 y "disminuido en" significa −. La expresión correcta es 3n − 8, no las otras formas.'
+  },
+  {
+    text: "Reduce los términos semejantes:",
+    expr: "5x² − 3x + 2x² + 8x − 1",
+    options: ["7x² + 5x − 1", "10x² + 11x − 1", "7x² − 5x + 1", "3x² + 5x − 1"],
+    answer: 0,
+    ok: "(5+2)x² = 7x²,  (−3+8)x = 5x,  constante: −1.  Resultado: 7x² + 5x − 1.",
+    ko: "Agrupa: (5+2)x² = 7x², (−3+8)x = 5x, constante: −1. Resultado: 7x² + 5x − 1."
+  },
+  {
+    text: "Según la propiedad simétrica de la igualdad, si a = b entonces:",
+    expr: "",
+    options: ["a = a", "b = a", "a = c", "b = b"],
+    answer: 1,
+    ok: "La propiedad simétrica establece que la igualdad puede leerse en ambos sentidos: si a = b, entonces b = a.",
+    ko: "La propiedad simétrica establece que si a = b, entonces b = a. No confundas con la reflexiva (a = a)."
+  },
+  {
+    text: "¿Cuál es el término principal del siguiente polinomio?",
+    expr: "3x + 7x³ − 2x² + 5",
+    options: ["3x", "5", "−2x²", "7x³"],
+    answer: 3,
+    ok: "El término principal es el de mayor grado absoluto. Aquí 7x³ tiene grado 3, el más alto del polinomio.",
+    ko: "El término principal es el de mayor grado absoluto. En este polinomio 7x³ tiene grado 3, que es el mayor."
+  },
+  {
+    text: "Reduce completamente:",
+    expr: "4a + 3b − 2a + 7b − b",
+    options: ["2a + 10b", "6a + 9b", "2a + 9b", "2a + 8b"],
+    answer: 2,
+    ok: "(4−2)a = 2a  y  (3+7−1)b = 9b.  Resultado final: 2a + 9b.",
+    ko: "Agrupa los semejantes: (4−2)a = 2a y (3+7−1)b = 9b. Resultado: 2a + 9b."
+  },
+  {
+    text: 'Escribe como expresión algebraica: "el cuadrado de m más la mitad de n".',
+    expr: "",
+    options: ["2m + n/2", "m² + n/2", "m² + 2n", "(m + n)²"],
+    answer: 1,
+    ok: '"Cuadrado de m" = m² y "mitad de n" = n/2. Expresión correcta: m² + n/2.',
+    ko: '"Cuadrado de m" es m² (exponente 2, no coeficiente 2). "Mitad de n" es n/2. La expresión es m² + n/2.'
+  }
+];
+
+const LABELS = ['A', 'B', 'C', 'D'];
+let current = 0, score = 0, wrong = 0;
+let answered = false;
+let history = [];
+
+function update() {
+  document.getElementById('score-display').textContent = score;
+  const pct = Math.round((current / questions.length) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = `Pregunta ${Math.min(current + 1, questions.length)} de ${questions.length}`;
+  document.getElementById('progress-pct').textContent = pct + '%';
+}
+
+function render() {
+  if (current >= questions.length) { renderResult(); return; }
+  answered = false;
+  update();
+  const q = questions[current];
+  const area = document.getElementById('quiz-area');
+  area.innerHTML = `
+    <div class="q-card">
+      <div class="q-number">PREGUNTA ${current + 1} / ${questions.length}</div>
+      <div class="q-text">${q.text}</div>
+      ${q.expr ? `<div class="q-expr">${q.expr}</div>` : '<div style="height:1rem"></div>'}
+      <div class="options">
+        ${q.options.map((opt, i) => `
+          <button class="opt" id="opt${i}" onclick="choose(${i})">
+            <span class="opt-label">${LABELS[i]}</span>
+            <span>${opt}</span>
+          </button>`).join('')}
+      </div>
+      <div id="feedback-wrap"></div>
+      <div id="nav-wrap" style="display:none" class="nav-wrap">
+        <button class="next-btn" onclick="next()">
+          ${current < questions.length - 1 ? 'Siguiente' : 'Ver resultados'}
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>`;
+}
+
+function choose(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const isOk = idx === q.answer;
+  if (isOk) score++; else wrong++;
+  history.push({ q, idx, isOk });
+
+  document.querySelectorAll('.opt').forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.answer) btn.classList.add(isOk && i === idx ? 'correct' : 'reveal');
+    else if (i === idx && !isOk) btn.classList.add('wrong');
+  });
+
+  const fw = document.getElementById('feedback-wrap');
+  fw.innerHTML = `
+    <div class="feedback ${isOk ? 'ok' : 'ko'}">
+      <span class="feedback-icon">${isOk ? '✓' : '✗'}</span>
+      <span>${isOk ? q.ok : q.ko}</span>
+    </div>`;
+
+  document.getElementById('nav-wrap').style.display = 'flex';
+  update();
+}
+
+function next() {
+  current++;
+  render();
+}
+
+function renderResult() {
+  const pct = Math.round((score / questions.length) * 100);
+  document.getElementById('progress-fill').style.width = '100%';
+  document.getElementById('progress-pct').textContent = '100%';
+  document.getElementById('progress-label').textContent = `Completado`;
+
+  let icon, msg, color;
+  if (pct >= 88) { icon = '🏆'; msg = '¡Dominio excelente!'; color = '#1D9E75'; }
+  else if (pct >= 63) { icon = '⭐'; msg = 'Buen trabajo, sigue practicando'; color = '#BA7517'; }
+  else { icon = '📚'; msg = 'Repasa los temas e inténtalo de nuevo'; color = '#E24B4A'; }
+
+  const reviewItems = history.map(({ q, idx, isOk }) => {
+    const label = q.expr || q.text.substring(0, 48) + '...';
+    return `<div class="review-item">
+      <span class="review-dot ${isOk ? 'ok' : 'ko'}"></span>
+      <span class="review-item-text">${isOk ? 'Correcto' : 'Incorrecto'}</span>
+      <span class="review-item-expr">${q.options[q.answer]}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('quiz-area').innerHTML = `
+    <div class="result-card">
+      <span class="result-icon">${icon}</span>
+      <div class="result-pct" style="color:${color}">${pct}%</div>
+      <div class="result-msg">${msg}</div>
+      <div class="result-sub">${score} de ${questions.length} respuestas correctas</div>
+      <div class="result-grid">
+        <div class="r-stat">
+          <div class="num" style="color:#1D9E75">${score}</div>
+          <div class="lbl">Correctas</div>
+        </div>
+        <div class="r-stat">
+          <div class="num" style="color:#E24B4A">${wrong}</div>
+          <div class="lbl">Incorrectas</div>
+        </div>
+        <div class="r-stat">
+          <div class="num" style="color:#0E9AA7">${questions.length}</div>
+          <div class="lbl">Total</div>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button class="btn-restart" onclick="restart()">↺ Reintentar quiz</button>
+      </div>
+      <div class="review-list">
+        <div class="review-title">Resumen de respuestas</div>
+        ${reviewItems}
+      </div>
+    </div>`;
+}
+
+function restart() {
+  current = 0; score = 0; wrong = 0; answered = false; history = [];
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
